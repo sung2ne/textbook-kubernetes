@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: myapp
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: myapp-dev
+            branch: develop
+            autoSync: "true"
+          - env: prod
+            namespace: myapp-prod
+            branch: main
+            autoSync: "false"
+  template:
+    metadata:
+      name: "myapp-{{env}}"
+      namespace: argocd
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/myorg/myapp-config.git
+        targetRevision: "{{branch}}"
+        path: helm/myapp
+        helm:
+          valueFiles:
+            - values.yaml
+            - "values-{{env}}.yaml"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: "{{autoSync}}"
+        syncOptions:
+          - CreateNamespace=true
