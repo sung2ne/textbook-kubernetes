@@ -1,0 +1,34 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: slack-notification
+  namespace: monitoring
+  labels:
+    alertmanagerConfig: slack-notification
+spec:
+  route:
+    receiver: slack-k8s
+    groupBy: ['alertname', 'instance']
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+
+  receivers:
+    - name: slack-k8s
+      slackConfigs:
+        - apiURL: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+          channel: "#k8s-alerts"
+          sendResolved: true
+          title: |
+            [{{ .Status | toUpper }}{{ if eq .Status "firing" }} ({{ .Alerts.Firing | len }}){{ end }}] {{ .CommonLabels.alertname }}
+          text: |
+            {{ range .Alerts }}
+            *Summary:* {{ .Annotations.summary }}
+            *Description:* {{ .Annotations.description }}
+            *Severity:* {{ .Labels.severity }}
+            *Started:* {{ .StartsAt | since | humanizeDuration }} ago
+            {{ end }}
+          color: |
+            {{ if eq .Status "firing" -}}
+              {{ if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}
+            {{- else }}good{{- end }}

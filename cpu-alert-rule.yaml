@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cpu-alert
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: node.resources
+      interval: 30s
+      rules:
+        - alert: NodeCPUHigh
+          expr: |
+            100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "노드 CPU 사용률 과부하"
+            description: "노드 {{ $labels.instance }}의 CPU 사용률이 {{ $value | humanize }}%로 80%를 초과했습니다. 5분 이상 지속 중입니다."
+            runbook_url: "https://wiki.example.com/runbooks/node-cpu-high"
+
+        - alert: NodeCPUCritical
+          expr: |
+            100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "노드 CPU 사용률 위험 수준"
+            description: "노드 {{ $labels.instance }}의 CPU 사용률이 {{ $value | humanize }}%입니다. 즉각 대응이 필요합니다."
