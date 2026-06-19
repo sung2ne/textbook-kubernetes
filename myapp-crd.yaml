@@ -1,0 +1,15 @@
+apiVersion: example.com/v1alpha1
+kind: MyApp
+metadata:
+  name: my-production-app
+spec:
+  replicas: 3
+  image: myapp:v1.2.3
+  database:
+    type: postgresql
+    version: "15"
+    storage: 50Gi
+    backupSchedule: "0 2 * * *"    # 매일 새벽 2시 백업
+  monitoring:
+    enabled: true
+    alertEmail: team@example.com

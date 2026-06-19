@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: myapp-global
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - cluster: production-us-east
+            url: https://us-east.k8s.example.com
+            region: us-east
+          - cluster: production-eu-west
+            url: https://eu-west.k8s.example.com
+            region: eu-west
+  template:
+    metadata:
+      name: '{{cluster}}-myapp'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/myorg/myapp
+        targetRevision: HEAD
+        path: k8s/overlays/{{region}}
+      destination:
+        server: '{{url}}'
+        namespace: production

@@ -1,0 +1,20 @@
+apiVersion: "serving.kserve.io/v1beta1"
+kind: InferenceService
+metadata:
+  name: sklearn-iris
+spec:
+  predictor:
+    sklearn:
+      storageUri: "gs://my-bucket/sklearn/iris"
+      resources:
+        limits:
+          memory: 1Gi
+          cpu: 1000m
+  transformer:
+    containers:
+      - name: preprocess
+        image: preprocess:v1
+  explainer:
+    alibi:
+      type: AnchorTabular
+      storageUri: "gs://my-bucket/alibi/iris"
