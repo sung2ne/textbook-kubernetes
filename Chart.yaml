@@ -1,0 +1,17 @@
+apiVersion: v2
+name: myapp
+description: MyApp Kubernetes Helm Chart
+type: application
+version: 0.2.1         # 차트 버전 (SemVer)
+appVersion: "1.5.0"    # 앱 버전 (버전 태그에 ""가 필요함)
+keywords:
+  - myapp
+  - api
+maintainers:
+  - name: DevTeam
+    email: dev@example.com
+dependencies:          # 서브차트 의존성
+  - name: postgresql
+    version: "15.5.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled    # values.yaml에서 활성화 제어 가능
