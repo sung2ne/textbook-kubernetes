@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: myapp-podmonitor
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack  # Prometheus Operator가 인식하는 라벨
+spec:
+  namespaceSelector:
+    matchNames:
+      - default          # 앱이 배포된 네임스페이스
+  selector:
+    matchLabels:
+      app: myapp         # 수집할 Pod의 라벨
+  podMetricsEndpoints:
+    - port: http         # 컨테이너 포트 이름
+      path: /metrics
+      interval: 15s

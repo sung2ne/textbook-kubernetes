@@ -1,0 +1,36 @@
+prometheus:
+  prometheusSpec:
+    retention: 30d           # 메트릭 보관 기간
+    retentionSize: 50GB      # 최대 저장 크기
+    scrapeInterval: 30s      # 스크랩 간격 (기본 1분)
+    evaluationInterval: 30s  # 규칙 평가 간격
+
+    # 추가 스크랩 설정 (ServiceMonitor 외)
+    additionalScrapeConfigs:
+      - job_name: 'my-external-service'
+        static_configs:
+          - targets: ['192.168.1.100:9090']
+
+    # 특정 네임스페이스의 ServiceMonitor만 선택
+    serviceMonitorNamespaceSelector:
+      matchLabels:
+        monitoring: "true"
+
+    # 리소스 제한
+    resources:
+      requests:
+        memory: 512Mi
+        cpu: 250m
+      limits:
+        memory: 2Gi
+        cpu: 1000m
+
+grafana:
+  adminPassword: "secure-password-here"
+  persistence:
+    enabled: true
+    size: 5Gi
+
+alertmanager:
+  alertmanagerSpec:
+    retention: 120h          # 알림 이력 보관 기간
