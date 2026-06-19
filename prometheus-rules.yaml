@@ -1,0 +1,104 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: myapp-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack   # Prometheus Operator가 인식하는 라벨
+spec:
+  groups:
+    - name: myapp.availability
+      interval: 30s
+      rules:
+        # 가용성 SLO: 에러율 1% 초과 시 경고
+        - alert: HighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total[5m]))
+            ) * 100 > 1
+          for: 5m
+          labels:
+            severity: warning
+            team: backend
+          annotations:
+            summary: "HTTP 에러율이 1%를 초과했습니다"
+            description: "{{ $labels.namespace }}/{{ $labels.pod }}의 에러율이 {{ $value | humanizePercentage }}입니다"
+            runbook_url: "https://wiki.example.com/runbooks/high-error-rate"
+
+        # 에러율 5% 초과 시 위험
+        - alert: CriticalErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total[5m]))
+            ) * 100 > 5
+          for: 2m
+          labels:
+            severity: critical
+            team: backend
+          annotations:
+            summary: "HTTP 에러율이 임계치(5%)를 초과했습니다"
+            description: "즉각 대응이 필요합니다. 현재 에러율: {{ $value | humanizePercentage }}"
+
+    - name: myapp.latency
+      rules:
+        # P95 응답 시간 200ms 초과 시 경고
+        - alert: HighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+            ) > 0.2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "P95 응답 시간이 200ms를 초과했습니다"
+            description: "현재 P95 응답 시간: {{ $value | humanizeDuration }}"
+
+    - name: kubernetes.availability
+      rules:
+        # Pod 재시작 횟수 경고
+        - alert: PodCrashLooping
+          expr: |
+            increase(kube_pod_container_status_restarts_total[1h]) > 5
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }}이 반복적으로 재시작 중입니다"
+            description: "1시간 동안 {{ $value }}회 재시작됨"
+
+        # Pod이 Pending 상태 15분 이상 지속
+        - alert: PodNotScheduled
+          expr: |
+            kube_pod_status_phase{phase="Pending"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }}이 15분째 Pending 상태입니다"
+            description: "스케줄링 실패 원인을 확인하세요: kubectl describe pod {{ $labels.pod }} -n {{ $labels.namespace }}"
+
+        # 노드 메모리 부족 경고
+        - alert: NodeMemoryPressure
+          expr: |
+            (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "노드 {{ $labels.instance }} 메모리 사용률이 85%를 초과했습니다"
+            description: "현재 메모리 사용률: {{ $value | humanize }}%"
+
+        # 노드 CPU 과부하
+        - alert: NodeCPUHigh
+          expr: |
+            100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "노드 {{ $labels.instance }} CPU 사용률이 80%를 초과했습니다"

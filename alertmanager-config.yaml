@@ -1,0 +1,57 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: slack-config
+  namespace: monitoring
+  labels:
+    alertmanagerConfig: slack-config
+spec:
+  route:
+    receiver: slack-warning
+    groupBy: ['alertname', 'namespace']
+    groupWait: 30s        # 같은 그룹 알림 모아서 보내는 대기 시간
+    groupInterval: 5m     # 같은 그룹 재알림 간격
+    repeatInterval: 4h    # 해결 안 된 알림 반복 간격
+    routes:
+      - receiver: slack-critical
+        matchers:
+          - name: severity
+            value: critical
+        groupWait: 0s      # critical은 즉시 발송
+        repeatInterval: 1h
+
+  receivers:
+    - name: slack-warning
+      slackConfigs:
+        - apiURL: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+          channel: "#k8s-alerts"
+          sendResolved: true     # 알림 해제 시에도 메시지 전송
+          title: "[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}"
+          text: |
+            *Summary:* {{ .CommonAnnotations.summary }}
+            *Description:* {{ .CommonAnnotations.description }}
+            *Severity:* {{ .CommonLabels.severity }}
+            *Namespace:* {{ .CommonLabels.namespace }}
+          iconEmoji: ":warning:"
+          color: |
+            {{ if eq .Status "firing" -}}
+              {{ if eq .CommonLabels.severity "critical" -}}
+                danger
+              {{- else -}}
+                warning
+              {{- end -}}
+            {{- else -}}
+              good
+            {{- end }}
+
+    - name: slack-critical
+      slackConfigs:
+        - apiURL: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+          channel: "#k8s-critical"
+          sendResolved: true
+          title: "[CRITICAL] {{ .CommonLabels.alertname }}"
+          text: |
+            *Summary:* {{ .CommonAnnotations.summary }}
+            *Description:* {{ .CommonAnnotations.description }}
+            *Runbook:* {{ .CommonAnnotations.runbook_url }}
+          iconEmoji: ":red_circle:"
