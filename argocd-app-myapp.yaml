@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp-production
+  namespace: argocd              # Application은 argocd 네임스페이스에 생성
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io    # App 삭제 시 클러스터 리소스도 삭제
+spec:
+  project: default               # ArgoCD 프로젝트 (권한 그룹)
+
+  source:
+    repoURL: https://github.com/myorg/myapp-config.git
+    targetRevision: main          # 브랜치, 태그, 커밋 SHA
+    path: helm/myapp              # 저장소 내 경로
+
+    # Helm 차트인 경우
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-prod.yaml
+      parameters:
+        - name: image.tag
+          value: "1.5.0"
+
+  destination:
+    server: https://kubernetes.default.svc    # 같은 클러스터
+    namespace: production
+
+  syncPolicy:
+    automated:                    # 자동 동기화 활성화
+      prune: true                 # Git에 없는 리소스 삭제
+      selfHeal: true             # 클러스터 상태가 바뀌면 자동 복구
+      allowEmpty: false          # 빈 App 방지
+    syncOptions:
+      - CreateNamespace=true     # 네임스페이스 없으면 자동 생성
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true           # 리소스 삭제를 마지막에 처리
+    retry:
+      limit: 5                   # 동기화 실패 시 최대 재시도 횟수
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

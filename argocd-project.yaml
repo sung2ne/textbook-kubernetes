@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-a
+  namespace: argocd
+spec:
+  description: Team A의 프로젝트
+  sourceRepos:
+    - https://github.com/myorg/team-a-config.git    # 접근 허용 저장소
+  destinations:
+    - namespace: team-a-*         # team-a-로 시작하는 네임스페이스만
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace             # Namespace 생성만 허용
+  namespaceResourceWhitelist:
+    - group: "apps"
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: "networking.k8s.io"
+      kind: Ingress
+  # Team A는 Production 네임스페이스에 배포 불가
+  clusterResourceBlacklist:
+    - group: ""
+      kind: Node
