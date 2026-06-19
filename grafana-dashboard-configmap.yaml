@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-custom-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"   # Grafana가 자동으로 인식하는 라벨
+data:
+  my-dashboard.json: |
+    {
+      "title": "My App Dashboard",
+      "panels": [...]
+    }
