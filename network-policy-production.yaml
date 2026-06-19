@@ -1,0 +1,55 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: production-policy
+  namespace: production
+spec:
+  podSelector: {}     # 모든 Pod에 적용
+
+  ingress:
+    # 같은 네임스페이스 내 모든 Pod 간 통신 허용
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: production    # production 네임스페이스
+    
+    # 외부에서 오는 트래픽 (Ingress Controller)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+    
+    # 모니터링 (Prometheus)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: monitoring
+      ports:
+        - port: 8080     # /metrics 포트
+
+  egress:
+    # 같은 네임스페이스 내 통신
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: production
+    
+    # DNS (kube-dns)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    
+    # 외부 인터넷 (필요한 경우)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
