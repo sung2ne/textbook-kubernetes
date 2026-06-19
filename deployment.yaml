@@ -1,8 +1,10 @@
-spec:
-  template:
-    spec:
-      imagePullSecrets:
-        - name: regcred        # Secret 이름과 일치해야 함
-      containers:
-        - name: myapp
-          image: myregistry.company.com:5000/myapp:v1
+containers:
+  - name: myapp
+    image: myapp:v1
+    resources:
+      requests:
+        memory: 256Mi    # 정상 운영 시 예상 사용량
+        cpu: 250m
+      limits:
+        memory: 512Mi    # requests의 약 2배
+        cpu: 500m

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-limit-range
+  namespace: default
+spec:
+  limits:
+    - type: Container
+      default:          # limits 미설정 시 자동 적용
+        memory: 256Mi
+        cpu: 500m
+      defaultRequest:   # requests 미설정 시 자동 적용
+        memory: 128Mi
+        cpu: 100m
+      max:              # 이 값을 초과하는 limits 설정 불가
+        memory: 2Gi
+        cpu: 2000m
