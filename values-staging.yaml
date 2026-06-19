@@ -1,0 +1,7 @@
+image:
+  tag: "1.6.0-rc.1"        # 릴리즈 후보 버전
+
+replicaCount: 2
+app:
+  env: staging
+  logLevel: info

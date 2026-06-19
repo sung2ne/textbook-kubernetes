@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: myapp-multicluster
+  namespace: argocd
+spec:
+  generators:
+    - clusters:             # ArgoCD에 등록된 클러스터 자동 탐색
+        selector:
+          matchLabels:
+            environment: production    # 특정 라벨의 클러스터만
+  template:
+    metadata:
+      name: "myapp-{{name}}"    # 클러스터 이름으로 App 이름 생성
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/myorg/myapp-config.git
+        targetRevision: main
+        path: helm/myapp
+        helm:
+          valueFiles:
+            - values.yaml
+            - "values-{{metadata.labels.region}}.yaml"    # 클러스터 라벨 활용
+      destination:
+        server: "{{server}}"    # 각 클러스터의 API 서버
+        namespace: myapp

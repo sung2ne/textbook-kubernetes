@@ -1,0 +1,7 @@
+image:
+  tag: "develop-abc1234"    # develop 브랜치 최신 커밋
+
+replicaCount: 1
+app:
+  env: development
+  logLevel: debug

@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: myapp-environments
+  namespace: argocd
+spec:
+  # 생성할 Application의 템플릿
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: myapp-dev
+            valueFile: values-dev.yaml
+            revision: develop    # dev는 develop 브랜치
+            autoSync: "true"
+          - env: staging
+            namespace: myapp-staging
+            valueFile: values-staging.yaml
+            revision: main
+            autoSync: "true"
+          - env: production
+            namespace: myapp-production
+            valueFile: values-prod.yaml
+            revision: main
+            autoSync: "false"    # 프로덕션은 수동 동기화
+  template:
+    metadata:
+      name: "myapp-{{env}}"
+      namespace: argocd
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/myorg/myapp-config.git
+        targetRevision: "{{revision}}"
+        path: helm/myapp
+        helm:
+          valueFiles:
+            - values.yaml
+            - "{{valueFile}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: "{{autoSync}}"
+        syncOptions:
+          - CreateNamespace=true
