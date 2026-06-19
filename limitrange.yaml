@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: myapp-limits
+  namespace: myapp
+spec:
+  limits:
+    - type: Container
+      default:              # resources.limits 기본값
+        cpu: 500m
+        memory: 512Mi
+      defaultRequest:       # resources.requests 기본값
+        cpu: 100m
+        memory: 128Mi
+      max:                  # 컨테이너당 최대값
+        cpu: 2
+        memory: 2Gi
+      min:                  # 컨테이너당 최소값
+        cpu: 50m
+        memory: 64Mi
+    - type: Pod
+      max:                  # Pod 전체 최대값
+        cpu: 4
+        memory: 4Gi
