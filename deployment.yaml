@@ -1,15 +1,8 @@
 spec:
   template:
     spec:
-      initContainers:
-        - name: wait-for-db
-          image: busybox:1.36
-          command: ['sh', '-c', 
-            'until nc -z postgresql 5432; do echo "DB 대기 중..."; sleep 2; done']
-        - name: wait-for-redis
-          image: busybox:1.36
-          command: ['sh', '-c',
-            'until nc -z redis 6379; do echo "Redis 대기 중..."; sleep 2; done']
+      imagePullSecrets:
+        - name: regcred        # Secret 이름과 일치해야 함
       containers:
         - name: myapp
-          image: myapp:v1
+          image: myregistry.company.com:5000/myapp:v1
