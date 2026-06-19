@@ -1,0 +1,6 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp           # base의 이름 (namePrefix 적용 전)
+spec:
+  replicas: 3           # 3개로 변경

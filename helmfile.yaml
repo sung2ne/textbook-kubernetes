@@ -1,0 +1,47 @@
+repositories:
+  - name: ingress-nginx
+    url: https://kubernetes.github.io/ingress-nginx
+  - name: jetstack
+    url: https://charts.jetstack.io
+  - name: bitnami
+    url: https://charts.bitnami.com/bitnami
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+
+releases:
+  # Ingress-NGINX
+  - name: ingress-nginx
+    namespace: ingress-nginx
+    chart: ingress-nginx/ingress-nginx
+    version: "4.11.0"
+    createNamespace: true
+    values:
+      - controller:
+          replicaCount: 2
+
+  # cert-manager
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: "1.16.0"
+    createNamespace: true
+    set:
+      - name: crds.enabled
+        value: true
+
+  # ArgoCD
+  - name: argocd
+    namespace: argocd
+    chart: argo/argo-cd
+    version: "7.6.0"
+    createNamespace: true
+    values:
+      - argocd-values.yaml    # 별도 파일로 관리
+
+  # MyApp (환경별 values 분리)
+  - name: myapp
+    namespace: "{{ .Values.namespace }}"
+    chart: ./helm/myapp
+    values:
+      - helm/myapp/values.yaml
+      - helm/myapp/values-{{ .Values.env }}.yaml    # 환경 변수로 선택
